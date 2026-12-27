@@ -1,0 +1,135 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#090914">
+  <title>JANO MARKET</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="header">
+  <a href="#" class="logo">JANO<span> MARKET</span></a>
+  <button id="adminOpen" class="admin-btn">Admin Login</button>
+</header>
+
+<section class="hero">
+  <p class="eyebrow">WELCOME TO JANO MARKET</p>
+  <h1>Find Your Next <span>Creator Account</span></h1>
+  <p>Explore available TikTok account listings.</p>
+</section>
+
+<main class="container">
+
+  <div class="search-area">
+    <input
+      type="search"
+      id="searchInput"
+      placeholder="Search by TikTok ID or username..."
+    >
+  </div>
+
+  <div class="section-heading">
+    <h2>Available Accounts</h2>
+    <span id="accountCount">0 Accounts</span>
+  </div>
+
+  <div id="accountGrid" class="account-grid">
+    <p class="empty">Loading accounts...</p>
+  </div>
+
+</main>
+
+<footer>
+  <h2>JANO MARKET</h2>
+  <p>Questions? Contact us on Telegram.</p>
+  <a href="https://t.me/jano_market_Manager">
+    @jano_market_Manager
+  </a>
+  <p class="copyright">© 2026 JANO MARKET</p>
+</footer>
+
+<!-- ADMIN LOGIN -->
+<div id="loginModal" class="modal">
+  <div class="modal-box">
+    <button class="close-btn" data-close="loginModal">×</button>
+    <h2>Admin Login</h2>
+    <p>Enter your admin password.</p>
+
+    <input
+      type="password"
+      id="adminPassword"
+      placeholder="Admin password"
+    >
+
+    <button id="loginButton" class="main-btn">Login</button>
+    <p id="loginMessage"></p>
+  </div>
+</div>
+
+<!-- ADMIN DASHBOARD -->
+<div id="dashboardModal" class="modal">
+  <div class="modal-box dashboard-box">
+    <button class="close-btn" data-close="dashboardModal">×</button>
+
+    <h2>Admin Dashboard</h2>
+    <p>Manage your account listings.</p>
+
+    <button id="addAccountButton" class="main-btn">
+      + Add New Account
+    </button>
+
+    <div id="adminAccountList"></div>
+  </div>
+</div>
+
+<!-- ADD / EDIT ACCOUNT -->
+<div id="accountModal" class="modal">
+  <div class="modal-box form-box">
+    <button class="close-btn" data-close="accountModal">×</button>
+
+    <h2 id="formHeading">Add New Account</h2>
+
+    <form id="accountForm">
+
+      <label for="tiktokId">TikTok ID</label>
+      <input id="tiktokId" type="text" placeholder="Enter TikTok ID" required>
+
+      <label for="tiktokUsername">TikTok Username</label>
+      <input id="tiktokUsername" type="text" placeholder="@username" required>
+
+      <label for="followers">Followers</label>
+      <input id="followers" type="number" min="0" placeholder="50000" required>
+
+      <label for="likes">Total Likes</label>
+      <input id="likes" type="number" min="0" placeholder="250000" required>
+
+      <label for="accountPrice">Price (ETB)</label>
+      <input id="accountPrice" type="number" min="0" placeholder="5000" required>
+
+      <label for="accountDescription">Description</label>
+      <textarea id="accountDescription" placeholder="Write account details..."></textarea>
+
+      <label for="accountImages">Upload Screenshots</label>
+      <input
+        id="accountImages"
+        type="file"
+        accept="image/*"
+        multiple
+      >
+
+      <div id="imagePreview"></div>
+
+      <button type="submit" class="main-btn">
+        Save Account
+      </button>
+
+    </form>
+  </div>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
