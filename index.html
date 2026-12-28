@@ -17,29 +17,24 @@
 
 <section class="hero">
   <p class="eyebrow">WELCOME TO JANO MARKET</p>
-  <h1>Find Your Next <span>Creator Account</span></h1>
-  <p>Explore available TikTok account listings.</p>
+  <h1>Discover <span>Creators</span></h1>
+  <p>Explore creator profiles and their statistics.</p>
 </section>
 
 <main class="container">
-
   <div class="search-area">
-    <input
-      type="search"
-      id="searchInput"
-      placeholder="Search by TikTok ID or username..."
-    >
+    <input id="searchInput" type="search"
+      placeholder="Search by TikTok ID or username...">
   </div>
 
   <div class="section-heading">
-    <h2>Available Accounts</h2>
-    <span id="accountCount">0 Accounts</span>
+    <h2>Creator Profiles</h2>
+    <span id="accountCount">0 Profiles</span>
   </div>
 
   <div id="accountGrid" class="account-grid">
-    <p class="empty">Loading accounts...</p>
+    <p class="empty">Loading profiles...</p>
   </div>
-
 </main>
 
 <footer>
@@ -51,81 +46,68 @@
   <p class="copyright">© 2026 JANO MARKET</p>
 </footer>
 
-<!-- ADMIN LOGIN -->
+<!-- LOGIN -->
 <div id="loginModal" class="modal">
   <div class="modal-box">
     <button class="close-btn" data-close="loginModal">×</button>
     <h2>Admin Login</h2>
     <p>Enter your admin password.</p>
-
-    <input
-      type="password"
-      id="adminPassword"
-      placeholder="Admin password"
-    >
-
+    <input type="password" id="adminPassword"
+      placeholder="Admin password">
     <button id="loginButton" class="main-btn">Login</button>
     <p id="loginMessage"></p>
   </div>
 </div>
 
-<!-- ADMIN DASHBOARD -->
+<!-- DASHBOARD -->
 <div id="dashboardModal" class="modal">
   <div class="modal-box dashboard-box">
     <button class="close-btn" data-close="dashboardModal">×</button>
-
     <h2>Admin Dashboard</h2>
-    <p>Manage your account listings.</p>
-
+    <p>Manage creator profiles.</p>
     <button id="addAccountButton" class="main-btn">
-      + Add New Account
+      + Add Creator Profile
     </button>
-
     <div id="adminAccountList"></div>
   </div>
 </div>
 
-<!-- ADD / EDIT ACCOUNT -->
+<!-- ADD / EDIT -->
 <div id="accountModal" class="modal">
   <div class="modal-box form-box">
     <button class="close-btn" data-close="accountModal">×</button>
-
-    <h2 id="formHeading">Add New Account</h2>
+    <h2 id="formHeading">Add Creator Profile</h2>
 
     <form id="accountForm">
 
       <label for="tiktokId">TikTok ID</label>
-      <input id="tiktokId" type="text" placeholder="Enter TikTok ID" required>
+      <input id="tiktokId" placeholder="Enter TikTok ID" required>
 
       <label for="tiktokUsername">TikTok Username</label>
-      <input id="tiktokUsername" type="text" placeholder="@username" required>
+      <input id="tiktokUsername" placeholder="@username" required>
 
       <label for="followers">Followers</label>
-      <input id="followers" type="number" min="0" placeholder="50000" required>
+      <input id="followers" placeholder="13k or 13mil" required>
 
       <label for="likes">Total Likes</label>
-      <input id="likes" type="number" min="0" placeholder="250000" required>
+      <input id="likes" placeholder="250k or 2.5mil" required>
 
-      <label for="accountPrice">Price (ETB)</label>
-      <input id="accountPrice" type="number" min="0" placeholder="5000" required>
+      <label for="accountPrice">Promotion Price (ETB)</label>
+      <input id="accountPrice" placeholder="5000, 13k or 13mil" required>
 
       <label for="accountDescription">Description</label>
-      <textarea id="accountDescription" placeholder="Write account details..."></textarea>
+      <textarea id="accountDescription"
+        placeholder="Write creator details..."></textarea>
 
       <label for="accountImages">Upload Screenshots</label>
-      <input
-        id="accountImages"
-        type="file"
-        accept="image/*"
-        multiple
-      >
+      <input id="accountImages" type="file"
+        accept="image/*" multiple>
 
       <div id="imagePreview"></div>
 
       <button type="submit" class="main-btn">
-        Save Account
+        Save Profile
       </button>
-
     </form>
   </div>
 </div>
