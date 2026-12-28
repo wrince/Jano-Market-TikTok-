@@ -12,7 +12,11 @@
 
 <header class="header">
   <a href="#" class="logo">JANO<span> MARKET</span></a>
-  <button id="adminOpen" class="admin-btn">Admin Login</button>
+  <button id="adminOpen" class="admin-btn"
+    type="button"
+    onclick="openLogin()">
+    Admin Login
+  </button>
 </header>
 
 <section class="hero">
@@ -49,12 +53,14 @@
 <!-- LOGIN -->
 <div id="loginModal" class="modal">
   <div class="modal-box">
-    <button class="close-btn" data-close="loginModal">×</button>
+    <button class="close-btn" type="button"
+      data-close="loginModal">×</button>
     <h2>Admin Login</h2>
     <p>Enter your admin password.</p>
     <input type="password" id="adminPassword"
       placeholder="Admin password">
-    <button id="loginButton" class="main-btn">Login</button>
+    <button id="loginButton" class="main-btn"
+      type="button" onclick="login()">Login</button>
     <p id="loginMessage"></p>
   </div>
 </div>
@@ -62,10 +68,12 @@
 <!-- DASHBOARD -->
 <div id="dashboardModal" class="modal">
   <div class="modal-box dashboard-box">
-    <button class="close-btn" data-close="dashboardModal">×</button>
+    <button class="close-btn" type="button"
+      data-close="dashboardModal">×</button>
     <h2>Admin Dashboard</h2>
     <p>Manage creator profiles.</p>
-    <button id="addAccountButton" class="main-btn">
+    <button id="addAccountButton" class="main-btn"
+      type="button" onclick="newAccount()">
       + Add Creator Profile
     </button>
     <div id="adminAccountList"></div>
@@ -75,7 +83,8 @@
 <!-- ADD / EDIT -->
 <div id="accountModal" class="modal">
   <div class="modal-box form-box">
-    <button class="close-btn" data-close="accountModal">×</button>
+    <button class="close-btn" type="button"
+      data-close="accountModal">×</button>
     <h2 id="formHeading">Add Creator Profile</h2>
 
     <form id="accountForm">
@@ -93,7 +102,8 @@
       <input id="likes" placeholder="250k or 2.5mil" required>
 
       <label for="accountPrice">Promotion Price (ETB)</label>
-      <input id="accountPrice" placeholder="5000, 13k or 13mil" required>
+      <input id="accountPrice"
+        placeholder="5000, 13k or 13mil" required>
 
       <label for="accountDescription">Description</label>
       <textarea id="accountDescription"
@@ -112,6 +122,6 @@
   </div>
 </div>
 
-<script src="script.js"></script>
+<script src="script.js?v=5"></script>
 </body>
 </html>
