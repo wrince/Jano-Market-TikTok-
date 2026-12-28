@@ -1,8 +1,4 @@
 
-// ===================================
-// JANO MARKET - SHARED CREATOR SHOWCASE
-// ===================================
-
 const API = "https://jano-market-api.eyu8chris.workers.dev";
 const TELEGRAM = "jano_market_Manager";
 
@@ -11,24 +7,19 @@ let adminPassword = "";
 let editingId = null;
 let selectedImages = [];
 
-// ===================================
+function get(id) {
+  return document.getElementById(id);
+}
+
 // NUMBER FORMATTING
-// ===================================
 
 function parseMetric(value) {
-  const input = String(value || "").trim().toLowerCase()
-    .replace(/,/g, "");
-
-  const match = input.match(
-    /^(\d+(?:\.\d+)?)\s*(k|thousand|m|mil|million|b|billion)?$/
-  );
+  const input = String(value || "").trim().toLowerCase().replace(/,/g, "");
+  const match = input.match(/^(\d+(?:\.\d+)?)\s*(k|thousand|m|mil|million|b|billion)?$/);
 
   if (!match) return null;
 
-  const number = Number(match[1]);
-  const suffix = match[2];
-
-  const multiplier = {
+  const multipliers = {
     k: 1000,
     thousand: 1000,
     m: 1000000,
@@ -38,7 +29,7 @@ function parseMetric(value) {
     billion: 1000000000
   };
 
-  return number * (multiplier[suffix] || 1);
+  return Number(match[1]) * (multipliers[match[2]] || 1);
 }
 
 function formatMetric(value) {
@@ -47,38 +38,54 @@ function formatMetric(value) {
 
   if (number === null) return raw || "0";
 
-  const hasSuffix = /[a-z]/i.test(raw);
-
-  if (!hasSuffix) {
+  if (!/[a-z]/i.test(raw)) {
     return number.toLocaleString("en-US");
   }
 
-  const abs = Math.abs(number);
-
-  if (abs >= 1000000000) {
-    return (number / 1000000000) + "B";
-  }
-
-  if (abs >= 1000000) {
-    return (number / 1000000) + "M";
-  }
-
-  if (abs >= 1000) {
-    return (number / 1000) + "K";
-  }
+  if (Math.abs(number) >= 1000000000) return number / 1000000000 + "B";
+  if (Math.abs(number) >= 1000000) return number / 1000000 + "M";
+  if (Math.abs(number) >= 1000) return number / 1000 + "K";
 
   return number.toLocaleString("en-US");
 }
 
-// ===================================
+// MODALS
+
+function openLogin() {
+  get("adminPassword").value = "";
+  get("loginMessage").textContent = "";
+  get("loginModal").style.display = "block";
+}
+
+function closeModal(id) {
+  const modal = get(id);
+  if (modal) modal.style.display = "none";
+}
+
+// INITIALIZATION
+
+document.addEventListener("DOMContentLoaded", () => {
+  loadAccounts();
+
+  get("searchInput").addEventListener("input", renderAccounts);
+
+  get("accountForm").addEventListener("submit", saveAccount);
+
+  get("accountImages").addEventListener("change", handleImages);
+
+  document.querySelectorAll("[data-close]").forEach(button => {
+    button.addEventListener("click", () => {
+      closeModal(button.dataset.close);
+    });
+  });
+});
+
 // API
-// ===================================
 
 async function loadAccounts() {
-  const grid = document.getElementById("accountGrid");
-
   try {
     const response = await fetch(API);
+
     if (!response.ok) throw new Error("Could not load profiles.");
 
     const data = await response.json();
@@ -86,7 +93,7 @@ async function loadAccounts() {
 
     renderAccounts();
   } catch (error) {
-    grid.innerHTML =
+    get("accountGrid").innerHTML =
       '<p class="empty">Could not load profiles. Please refresh.</p>';
   }
 }
@@ -105,66 +112,14 @@ async function saveToServer() {
     const result = await response.json().catch(() => ({}));
     throw new Error(result.error || "Could not save profiles.");
   }
-
-  return true;
 }
 
-// ===================================
-// INITIALIZATION
-// ===================================
-
-document.addEventListener("DOMContentLoaded", () => {
-  loadAccounts();
-
-  document.getElementById("adminOpen")
-    .addEventListener("click", openLogin);
-
-  document.getElementById("loginButton")
-    .addEventListener("click", login);
-
-  document.getElementById("addAccountButton")
-    .addEventListener("click", newAccount);
-
-  document.getElementById("searchInput")
-    .addEventListener("input", renderAccounts);
-
-  document.getElementById("accountForm")
-    .addEventListener("submit", saveAccount);
-
-  document.getElementById("accountImages")
-    .addEventListener("change", handleImages);
-
-  document.querySelectorAll("[data-close]").forEach(button => {
-    button.addEventListener("click", () => {
-      closeModal(button.dataset.close);
-    });
-  });
-});
-
-// ===================================
-// MODALS
-// ===================================
-
-function openLogin() {
-  document.getElementById("adminPassword").value = "";
-  document.getElementById("loginMessage").textContent = "";
-  document.getElementById("loginModal").style.display = "block";
-}
-
-function closeModal(id) {
-  document.getElementById(id).style.display = "none";
-}
-
-// ===================================
 // ADMIN LOGIN
-// ===================================
 
 async function login() {
-  const password =
-    document.getElementById("adminPassword").value;
-
-  const message = document.getElementById("loginMessage");
-  const button = document.getElementById("loginButton");
+  const password = get("adminPassword").value;
+  const message = get("loginMessage");
+  const button = get("loginButton");
 
   if (!password) {
     message.textContent = "Enter your password.";
@@ -181,7 +136,9 @@ async function login() {
         "Content-Type": "application/json",
         "Authorization": "Bearer " + password
       },
-      body: JSON.stringify({ listings: accounts })
+      body: JSON.stringify({
+        listings: accounts
+      })
     });
 
     if (response.status === 401) {
@@ -194,8 +151,10 @@ async function login() {
     }
 
     adminPassword = password;
+
     closeModal("loginModal");
-    document.getElementById("dashboardModal").style.display = "block";
+    get("dashboardModal").style.display = "block";
+
     renderAdmin();
 
   } catch (error) {
@@ -205,28 +164,22 @@ async function login() {
   }
 }
 
-// ===================================
-// DISPLAY CREATOR PROFILES
-// ===================================
+// DISPLAY PROFILES
 
 function renderAccounts() {
-  const grid = document.getElementById("accountGrid");
-  const search = document.getElementById("searchInput")
-    .value.toLowerCase().trim();
+  const grid = get("accountGrid");
+  const search = get("searchInput").value.toLowerCase().trim();
 
   const filtered = accounts.filter(account =>
-    String(account.tiktokId).toLowerCase().includes(search) ||
-    String(account.username).toLowerCase().includes(search)
+    String(account.tiktokId || "").toLowerCase().includes(search) ||
+    String(account.username || "").toLowerCase().includes(search)
   );
 
-  document.getElementById("accountCount").textContent =
-    filtered.length + " Profiles";
-
+  get("accountCount").textContent = filtered.length + " Profiles";
   grid.innerHTML = "";
 
   if (!filtered.length) {
-    grid.innerHTML =
-      '<p class="empty">No creator profiles available yet.</p>';
+    grid.innerHTML = '<p class="empty">No creator profiles available yet.</p>';
     return;
   }
 
@@ -256,11 +209,11 @@ function renderAccounts() {
     content.className = "account-content";
 
     const username = document.createElement("h3");
-    username.textContent = account.username;
+    username.textContent = account.username || "";
 
     const id = document.createElement("p");
     id.className = "tiktok-id";
-    id.textContent = "TikTok ID: " + account.tiktokId;
+    id.textContent = "TikTok ID: " + (account.tiktokId || "");
 
     const stats = document.createElement("div");
     stats.className = "account-stats";
@@ -287,58 +240,39 @@ function renderAccounts() {
     description.className = "account-description";
     description.textContent = account.description || "";
 
-    // PROMOTION PRICE
     const price = document.createElement("div");
     price.className = "account-price";
-    price.textContent =
-      formatMetric(account.price) + " ETB";
+    price.textContent = formatMetric(account.price) + " ETB";
 
     const contact = document.createElement("a");
     contact.className = "telegram-btn";
-    contact.href =
-      "https://t.me/" + TELEGRAM +
-      "?text=" + encodeURIComponent(
-        "Hello, I would like to ask about the creator promotion: " +
-        account.username
-      );
+    contact.href = "https://t.me/" + TELEGRAM + "?text=" +
+      encodeURIComponent("Hello, I would like to ask about the creator promotion: " + account.username);
     contact.target = "_blank";
     contact.rel = "noopener noreferrer";
     contact.textContent = "✈ Contact on Telegram";
 
-    content.append(
-      username,
-      id,
-      stats,
-      description,
-      price,
-      contact
-    );
-
+    content.append(username, id, stats, description, price, contact);
     card.append(gallery, content);
     grid.appendChild(card);
   });
 }
 
-// ===================================
 // ADD PROFILE
-// ===================================
 
 function newAccount() {
   editingId = null;
   selectedImages = [];
 
-  document.getElementById("accountForm").reset();
-  document.getElementById("formHeading").textContent =
-    "Add Creator Profile";
-  document.getElementById("imagePreview").innerHTML = "";
+  get("accountForm").reset();
+  get("formHeading").textContent = "Add Creator Profile";
+  get("imagePreview").innerHTML = "";
 
   closeModal("dashboardModal");
-  document.getElementById("accountModal").style.display = "block";
+  get("accountModal").style.display = "block";
 }
 
-// ===================================
 // IMAGE COMPRESSION
-// ===================================
 
 function compressImage(file) {
   return new Promise((resolve, reject) => {
@@ -374,9 +308,7 @@ function compressImage(file) {
   });
 }
 
-// ===================================
 // IMAGE UPLOAD
-// ===================================
 
 async function handleImages(event) {
   const files = Array.from(event.target.files);
@@ -390,8 +322,7 @@ async function handleImages(event) {
   try {
     for (const file of files) {
       if (!file.type.startsWith("image/")) continue;
-      const image = await compressImage(file);
-      selectedImages.push(image);
+      selectedImages.push(await compressImage(file));
     }
 
     showPreview();
@@ -402,12 +333,8 @@ async function handleImages(event) {
   event.target.value = "";
 }
 
-// ===================================
-// IMAGE PREVIEW
-// ===================================
-
 function showPreview() {
-  const preview = document.getElementById("imagePreview");
+  const preview = get("imagePreview");
   preview.innerHTML = "";
 
   selectedImages.forEach((image, index) => {
@@ -430,46 +357,33 @@ function showPreview() {
   });
 }
 
-// ===================================
 // SAVE PROFILE
-// ===================================
 
 async function saveAccount(event) {
   event.preventDefault();
 
-  const tiktokId =
-    document.getElementById("tiktokId").value.trim();
-
-  const username =
-    document.getElementById("tiktokUsername").value.trim();
-
-  const followers =
-    document.getElementById("followers").value.trim();
-
-  const likes =
-    document.getElementById("likes").value.trim();
-
-  const price =
-    document.getElementById("accountPrice").value.trim();
-
-  const description =
-    document.getElementById("accountDescription").value.trim();
+  const tiktokId = get("tiktokId").value.trim();
+  const username = get("tiktokUsername").value.trim();
+  const followers = get("followers").value.trim();
+  const likes = get("likes").value.trim();
+  const price = get("accountPrice").value.trim();
+  const description = get("accountDescription").value.trim();
 
   if (!tiktokId || !username || !followers || !likes || !price) {
     alert("Complete all required fields.");
     return;
   }
 
-  if (parseMetric(followers) === null ||
-      parseMetric(likes) === null ||
-      parseMetric(price) === null) {
+  if (
+    parseMetric(followers) === null ||
+    parseMetric(likes) === null ||
+    parseMetric(price) === null
+  ) {
     alert("Use numbers such as 13000, 13k, or 13mil.");
     return;
   }
 
-  const oldAccount = accounts.find(
-    item => item.id === editingId
-  );
+  const oldAccount = accounts.find(item => item.id === editingId);
 
   const images = selectedImages.length
     ? selectedImages
@@ -504,9 +418,9 @@ async function saveAccount(event) {
   try {
     await saveToServer();
 
-    alert("Profile saved and shared successfully!");
+    alert("Profile saved successfully!");
     closeModal("accountModal");
-    document.getElementById("dashboardModal").style.display = "block";
+    get("dashboardModal").style.display = "block";
 
     renderAccounts();
     renderAdmin();
@@ -516,17 +430,14 @@ async function saveAccount(event) {
   }
 }
 
-// ===================================
 // ADMIN LIST
-// ===================================
 
 function renderAdmin() {
-  const list = document.getElementById("adminAccountList");
+  const list = get("adminAccountList");
   list.innerHTML = "";
 
   if (!accounts.length) {
-    list.innerHTML =
-      '<p class="empty">No profiles added yet.</p>';
+    list.innerHTML = '<p class="empty">No profiles added yet.</p>';
     return;
   }
 
@@ -562,9 +473,7 @@ function renderAdmin() {
   });
 }
 
-// ===================================
 // EDIT PROFILE
-// ===================================
 
 function editAccount(id) {
   const account = accounts.find(item => item.id === id);
@@ -573,25 +482,20 @@ function editAccount(id) {
   editingId = id;
   selectedImages = [...(account.images || [])];
 
-  document.getElementById("formHeading").textContent =
-    "Edit Creator Profile";
-
-  document.getElementById("tiktokId").value = account.tiktokId;
-  document.getElementById("tiktokUsername").value = account.username;
-  document.getElementById("followers").value = account.followers;
-  document.getElementById("likes").value = account.likes;
-  document.getElementById("accountPrice").value = account.price || "";
-  document.getElementById("accountDescription").value =
-    account.description || "";
+  get("formHeading").textContent = "Edit Creator Profile";
+  get("tiktokId").value = account.tiktokId;
+  get("tiktokUsername").value = account.username;
+  get("followers").value = account.followers;
+  get("likes").value = account.likes;
+  get("accountPrice").value = account.price || "";
+  get("accountDescription").value = account.description || "";
 
   showPreview();
   closeModal("dashboardModal");
-  document.getElementById("accountModal").style.display = "block";
+  get("accountModal").style.display = "block";
 }
 
-// ===================================
 // DELETE PROFILE
-// ===================================
 
 async function deleteAccount(id) {
   if (!confirm("Delete this creator profile?")) return;
@@ -609,4 +513,3 @@ async function deleteAccount(id) {
     alert("Could not delete: " + error.message);
   }
 }
-.
