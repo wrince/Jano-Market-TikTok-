@@ -1,50 +1,120 @@
 
 // ===================================
-// JANO MARKET
+// JANO MARKET - SHARED CREATOR SHOWCASE
 // ===================================
 
-// Telegram contact
+const API = "https://jano-market-api.eyu8chris.workers.dev";
 const TELEGRAM = "jano_market_Manager";
 
-// DEMO ADMIN PASSWORD
-// Change this before testing.
-const ADMIN_PASSWORD = "1234";
-
-// Account storage
 let accounts = [];
+let adminPassword = "";
 let editingId = null;
 let selectedImages = [];
 
-// Load saved accounts
-try {
-  accounts = JSON.parse(
-    localStorage.getItem("jano_accounts") || "[]"
+// ===================================
+// NUMBER FORMATTING
+// ===================================
+
+function parseMetric(value) {
+  const input = String(value || "").trim().toLowerCase()
+    .replace(/,/g, "");
+
+  const match = input.match(
+    /^(\d+(?:\.\d+)?)\s*(k|thousand|m|mil|million|b|billion)?$/
   );
-} catch (error) {
-  accounts = [];
+
+  if (!match) return null;
+
+  const number = Number(match[1]);
+  const suffix = match[2];
+
+  const multiplier = {
+    k: 1000,
+    thousand: 1000,
+    m: 1000000,
+    mil: 1000000,
+    million: 1000000,
+    b: 1000000000,
+    billion: 1000000000
+  };
+
+  return number * (multiplier[suffix] || 1);
 }
 
-// Save accounts
-function saveData() {
-  try {
-    localStorage.setItem(
-      "jano_accounts",
-      JSON.stringify(accounts)
-    );
-    return true;
-  } catch (error) {
-    alert("Storage full! Use fewer or smaller screenshots.");
-    return false;
+function formatMetric(value) {
+  const raw = String(value || "").trim();
+  const number = parseMetric(raw);
+
+  if (number === null) return raw || "0";
+
+  const hasSuffix = /[a-z]/i.test(raw);
+
+  if (!hasSuffix) {
+    return number.toLocaleString("en-US");
   }
+
+  const abs = Math.abs(number);
+
+  if (abs >= 1000000000) {
+    return (number / 1000000000) + "B";
+  }
+
+  if (abs >= 1000000) {
+    return (number / 1000000) + "M";
+  }
+
+  if (abs >= 1000) {
+    return (number / 1000) + "K";
+  }
+
+  return number.toLocaleString("en-US");
+}
+
+// ===================================
+// API
+// ===================================
+
+async function loadAccounts() {
+  const grid = document.getElementById("accountGrid");
+
+  try {
+    const response = await fetch(API);
+    if (!response.ok) throw new Error("Could not load profiles.");
+
+    const data = await response.json();
+    accounts = data.record?.listings || [];
+
+    renderAccounts();
+  } catch (error) {
+    grid.innerHTML =
+      '<p class="empty">Could not load profiles. Please refresh.</p>';
+  }
+}
+
+async function saveToServer() {
+  const response = await fetch(API, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "Authorization": "Bearer " + adminPassword
+    },
+    body: JSON.stringify({ listings: accounts })
+  });
+
+  if (!response.ok) {
+    const result = await response.json().catch(() => ({}));
+    throw new Error(result.error || "Could not save profiles.");
+  }
+
+  return true;
 }
 
 // ===================================
 // INITIALIZATION
 // ===================================
 
-document.addEventListener("DOMContentLoaded", function() {
-
-  renderAccounts();
+document.addEventListener("DOMContentLoaded", () => {
+  loadAccounts();
 
   document.getElementById("adminOpen")
     .addEventListener("click", openLogin);
@@ -61,16 +131,14 @@ document.addEventListener("DOMContentLoaded", function() {
   document.getElementById("accountForm")
     .addEventListener("submit", saveAccount);
 
-  document.querySelectorAll("[data-close]")
-    .forEach(button => {
-      button.addEventListener("click", function() {
-        closeModal(this.dataset.close);
-      });
-    });
-
   document.getElementById("accountImages")
     .addEventListener("change", handleImages);
 
+  document.querySelectorAll("[data-close]").forEach(button => {
+    button.addEventListener("click", () => {
+      closeModal(button.dataset.close);
+    });
+  });
 });
 
 // ===================================
@@ -80,7 +148,6 @@ document.addEventListener("DOMContentLoaded", function() {
 function openLogin() {
   document.getElementById("adminPassword").value = "";
   document.getElementById("loginMessage").textContent = "";
-
   document.getElementById("loginModal").style.display = "block";
 }
 
@@ -92,104 +159,99 @@ function closeModal(id) {
 // ADMIN LOGIN
 // ===================================
 
-function login() {
-
+async function login() {
   const password =
     document.getElementById("adminPassword").value;
 
-  if (password === ADMIN_PASSWORD) {
+  const message = document.getElementById("loginMessage");
+  const button = document.getElementById("loginButton");
 
+  if (!password) {
+    message.textContent = "Enter your password.";
+    return;
+  }
+
+  button.disabled = true;
+  message.textContent = "Checking password...";
+
+  try {
+    const response = await fetch(API, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer " + password
+      },
+      body: JSON.stringify({ listings: accounts })
+    });
+
+    if (response.status === 401) {
+      message.textContent = "Incorrect password.";
+      return;
+    }
+
+    if (!response.ok) {
+      throw new Error("Server error. Try again.");
+    }
+
+    adminPassword = password;
     closeModal("loginModal");
-
-    document.getElementById("dashboardModal")
-      .style.display = "block";
-
+    document.getElementById("dashboardModal").style.display = "block";
     renderAdmin();
 
-  } else {
-
-    document.getElementById("loginMessage")
-      .textContent = "Incorrect password. Try again.";
-
+  } catch (error) {
+    message.textContent = error.message;
+  } finally {
+    button.disabled = false;
   }
 }
 
 // ===================================
-// NUMBER FORMATTING
-// ===================================
-
-function formatNumber(number) {
-  return Number(number || 0).toLocaleString("en-US");
-}
-
-// ===================================
-// DISPLAY ACCOUNTS
+// DISPLAY CREATOR PROFILES
 // ===================================
 
 function renderAccounts() {
-
   const grid = document.getElementById("accountGrid");
-
   const search = document.getElementById("searchInput")
     .value.toLowerCase().trim();
 
-  const filtered = accounts.filter(account => {
-
-    return (
-      String(account.tiktokId).toLowerCase().includes(search) ||
-      String(account.username).toLowerCase().includes(search)
-    );
-
-  });
+  const filtered = accounts.filter(account =>
+    String(account.tiktokId).toLowerCase().includes(search) ||
+    String(account.username).toLowerCase().includes(search)
+  );
 
   document.getElementById("accountCount").textContent =
-    filtered.length + " Accounts";
+    filtered.length + " Profiles";
 
   grid.innerHTML = "";
 
-  if (filtered.length === 0) {
-
+  if (!filtered.length) {
     grid.innerHTML =
-      '<p class="empty">No accounts available yet.</p>';
-
+      '<p class="empty">No creator profiles available yet.</p>';
     return;
   }
 
   filtered.forEach(account => {
-
     const card = document.createElement("article");
     card.className = "account-card";
 
-    // Screenshot gallery
     const gallery = document.createElement("div");
     gallery.className = "account-gallery";
 
-    if (account.images && account.images.length > 0) {
-
+    if (account.images?.length) {
       account.images.forEach(image => {
-
         const img = document.createElement("img");
-
         img.src = image;
-        img.alt = "TikTok account screenshot";
+        img.alt = "Creator profile image";
         img.loading = "lazy";
-
         gallery.appendChild(img);
-
       });
-
     } else {
-
-      const emptyImage = document.createElement("div");
-
-      emptyImage.className = "no-image";
-      emptyImage.textContent = "♪";
-
-      gallery.appendChild(emptyImage);
-
+      const empty = document.createElement("div");
+      empty.className = "no-image";
+      empty.textContent = "♪";
+      gallery.appendChild(empty);
     }
 
-    // Card content
     const content = document.createElement("div");
     content.className = "account-content";
 
@@ -203,39 +265,42 @@ function renderAccounts() {
     const stats = document.createElement("div");
     stats.className = "account-stats";
 
-    stats.innerHTML = `
-      <div class="stat-box">
-        <small>Followers</small>
-        <strong>${formatNumber(account.followers)}</strong>
-      </div>
+    const followerBox = document.createElement("div");
+    followerBox.className = "stat-box";
+    followerBox.innerHTML = "<small>Followers</small>";
 
-      <div class="stat-box">
-        <small>Total Likes</small>
-        <strong>${formatNumber(account.likes)}</strong>
-      </div>
-    `;
+    const followerValue = document.createElement("strong");
+    followerValue.textContent = formatMetric(account.followers);
+    followerBox.appendChild(followerValue);
+
+    const likesBox = document.createElement("div");
+    likesBox.className = "stat-box";
+    likesBox.innerHTML = "<small>Total Likes</small>";
+
+    const likesValue = document.createElement("strong");
+    likesValue.textContent = formatMetric(account.likes);
+    likesBox.appendChild(likesValue);
+
+    stats.append(followerBox, likesBox);
 
     const description = document.createElement("p");
     description.className = "account-description";
     description.textContent = account.description || "";
 
+    // PROMOTION PRICE
     const price = document.createElement("div");
     price.className = "account-price";
-    price.textContent = formatNumber(account.price) + " ETB";
+    price.textContent =
+      formatMetric(account.price) + " ETB";
 
-    // Telegram contact
     const contact = document.createElement("a");
-
     contact.className = "telegram-btn";
-
     contact.href =
       "https://t.me/" + TELEGRAM +
-      "?text=" +
-      encodeURIComponent(
-        "Hello, I am interested in the TikTok account with ID: " +
-        account.tiktokId
+      "?text=" + encodeURIComponent(
+        "Hello, I would like to ask about the creator promotion: " +
+        account.username
       );
-
     contact.target = "_blank";
     contact.rel = "noopener noreferrer";
     contact.textContent = "✈ Contact on Telegram";
@@ -250,32 +315,25 @@ function renderAccounts() {
     );
 
     card.append(gallery, content);
-
     grid.appendChild(card);
-
   });
-
 }
 
 // ===================================
-// ADD NEW ACCOUNT
+// ADD PROFILE
 // ===================================
 
 function newAccount() {
-
   editingId = null;
   selectedImages = [];
 
   document.getElementById("accountForm").reset();
-
   document.getElementById("formHeading").textContent =
-    "Add New Account";
-
+    "Add Creator Profile";
   document.getElementById("imagePreview").innerHTML = "";
 
-  document.getElementById("accountModal")
-    .style.display = "block";
-
+  closeModal("dashboardModal");
+  document.getElementById("accountModal").style.display = "block";
 }
 
 // ===================================
@@ -283,116 +341,65 @@ function newAccount() {
 // ===================================
 
 function compressImage(file) {
-
   return new Promise((resolve, reject) => {
-
     const reader = new FileReader();
 
-    reader.onload = function(event) {
-
+    reader.onload = event => {
       const image = new Image();
 
-      image.onload = function() {
-
+      image.onload = () => {
         const canvas = document.createElement("canvas");
-
-        const maxSize = 900;
-
-        let width = image.width;
-        let height = image.height;
+        const maxSize = 600;
 
         const ratio = Math.min(
           1,
-          maxSize / Math.max(width, height)
+          maxSize / Math.max(image.width, image.height)
         );
 
-        width = Math.round(width * ratio);
-        height = Math.round(height * ratio);
-
-        canvas.width = width;
-        canvas.height = height;
+        canvas.width = Math.round(image.width * ratio);
+        canvas.height = Math.round(image.height * ratio);
 
         const context = canvas.getContext("2d");
+        context.drawImage(image, 0, 0, canvas.width, canvas.height);
 
-        context.drawImage(
-          image,
-          0,
-          0,
-          width,
-          height
-        );
-
-        resolve(
-          canvas.toDataURL("image/jpeg", 0.65)
-        );
-
+        resolve(canvas.toDataURL("image/jpeg", 0.5));
       };
 
       image.onerror = reject;
       image.src = event.target.result;
-
     };
 
     reader.onerror = reject;
-
     reader.readAsDataURL(file);
-
   });
-
 }
 
 // ===================================
-// UPLOAD SCREENSHOTS
+// IMAGE UPLOAD
 // ===================================
 
 async function handleImages(event) {
-
   const files = Array.from(event.target.files);
 
-  if (files.length > 6) {
-
-    alert("Maximum 6 screenshots per account.");
-
+  if (selectedImages.length + files.length > 3) {
+    alert("Maximum 3 screenshots per profile.");
     event.target.value = "";
     return;
-
   }
 
-  const newImages = [];
-
   try {
-
     for (const file of files) {
-
       if (!file.type.startsWith("image/")) continue;
-
       const image = await compressImage(file);
-
-      newImages.push(image);
-
-    }
-
-    selectedImages = [
-      ...selectedImages,
-      ...newImages
-    ];
-
-    if (selectedImages.length > 6) {
-
-      selectedImages = selectedImages.slice(0, 6);
-
-      alert("Maximum 6 screenshots allowed.");
-
+      selectedImages.push(image);
     }
 
     showPreview();
-
   } catch (error) {
-
-    alert("Could not upload images.");
-
+    alert("Could not process images.");
   }
 
+  event.target.value = "";
 }
 
 // ===================================
@@ -400,48 +407,34 @@ async function handleImages(event) {
 // ===================================
 
 function showPreview() {
-
-  const preview =
-    document.getElementById("imagePreview");
-
+  const preview = document.getElementById("imagePreview");
   preview.innerHTML = "";
 
   selectedImages.forEach((image, index) => {
-
     const wrapper = document.createElement("div");
-
     const img = document.createElement("img");
-
     img.src = image;
 
     const remove = document.createElement("button");
-
     remove.type = "button";
     remove.textContent = "Remove";
     remove.className = "delete-btn";
 
-    remove.onclick = function() {
-
+    remove.onclick = () => {
       selectedImages.splice(index, 1);
-
       showPreview();
-
     };
 
     wrapper.append(img, remove);
-
     preview.appendChild(wrapper);
-
   });
-
 }
 
 // ===================================
-// SAVE ACCOUNT
+// SAVE PROFILE
 // ===================================
 
 async function saveAccount(event) {
-
   event.preventDefault();
 
   const tiktokId =
@@ -451,45 +444,44 @@ async function saveAccount(event) {
     document.getElementById("tiktokUsername").value.trim();
 
   const followers =
-    document.getElementById("followers").value;
+    document.getElementById("followers").value.trim();
 
   const likes =
-    document.getElementById("likes").value;
+    document.getElementById("likes").value.trim();
 
   const price =
-    document.getElementById("accountPrice").value;
+    document.getElementById("accountPrice").value.trim();
 
   const description =
     document.getElementById("accountDescription").value.trim();
 
   if (!tiktokId || !username || !followers || !likes || !price) {
-
-    alert("Please complete all required fields.");
-
+    alert("Complete all required fields.");
     return;
+  }
 
+  if (parseMetric(followers) === null ||
+      parseMetric(likes) === null ||
+      parseMetric(price) === null) {
+    alert("Use numbers such as 13000, 13k, or 13mil.");
+    return;
   }
 
   const oldAccount = accounts.find(
-    account => account.id === editingId
+    item => item.id === editingId
   );
 
-  const images = selectedImages.length > 0
+  const images = selectedImages.length
     ? selectedImages
-    : (oldAccount ? oldAccount.images : []);
+    : (oldAccount?.images || []);
 
-  if (images.length === 0) {
-
+  if (!images.length) {
     alert("Please upload at least one screenshot.");
-
     return;
-
   }
 
-  const account = {
-
+  const profile = {
     id: editingId || Date.now().toString(),
-
     tiktokId,
     username,
     followers,
@@ -497,38 +489,31 @@ async function saveAccount(event) {
     price,
     description,
     images
-
   };
 
   const previous = [...accounts];
 
   if (editingId) {
-
     accounts = accounts.map(item =>
-      item.id === editingId ? account : item
+      item.id === editingId ? profile : item
     );
-
   } else {
-
-    accounts.unshift(account);
-
+    accounts.unshift(profile);
   }
 
-  if (!saveData()) {
+  try {
+    await saveToServer();
 
+    alert("Profile saved and shared successfully!");
+    closeModal("accountModal");
+    document.getElementById("dashboardModal").style.display = "block";
+
+    renderAccounts();
+    renderAdmin();
+  } catch (error) {
     accounts = previous;
-
-    return;
-
+    alert("Could not save: " + error.message);
   }
-
-  alert("Account saved successfully!");
-
-  closeModal("accountModal");
-
-  renderAccounts();
-  renderAdmin();
-
 }
 
 // ===================================
@@ -536,139 +521,91 @@ async function saveAccount(event) {
 // ===================================
 
 function renderAdmin() {
-
-  const list =
-    document.getElementById("adminAccountList");
-
+  const list = document.getElementById("adminAccountList");
   list.innerHTML = "";
 
-  if (accounts.length === 0) {
-
+  if (!accounts.length) {
     list.innerHTML =
-      '<p class="empty">No accounts added yet.</p>';
-
+      '<p class="empty">No profiles added yet.</p>';
     return;
-
   }
 
   accounts.forEach(account => {
-
     const item = document.createElement("div");
-
     item.className = "admin-item";
 
     const title = document.createElement("h4");
-
     title.textContent = account.username;
 
     const info = document.createElement("p");
-
     info.textContent =
       "ID: " + account.tiktokId +
-      " | " + formatNumber(account.followers) +
-      " followers | " + formatNumber(account.price) + " ETB";
+      " | " + formatMetric(account.followers) + " followers" +
+      " | " + formatMetric(account.price) + " ETB";
 
     const actions = document.createElement("div");
-
     actions.className = "admin-actions";
 
     const edit = document.createElement("button");
-
     edit.className = "edit-btn";
     edit.textContent = "Edit";
-
     edit.onclick = () => editAccount(account.id);
 
     const remove = document.createElement("button");
-
     remove.className = "delete-btn";
     remove.textContent = "Delete";
-
     remove.onclick = () => deleteAccount(account.id);
 
     actions.append(edit, remove);
-
     item.append(title, info, actions);
-
     list.appendChild(item);
-
   });
-
 }
 
 // ===================================
-// EDIT ACCOUNT
+// EDIT PROFILE
 // ===================================
 
 function editAccount(id) {
-
-  const account = accounts.find(
-    item => item.id === id
-  );
-
+  const account = accounts.find(item => item.id === id);
   if (!account) return;
 
   editingId = id;
-
   selectedImages = [...(account.images || [])];
 
   document.getElementById("formHeading").textContent =
-    "Edit Account";
+    "Edit Creator Profile";
 
-  document.getElementById("tiktokId").value =
-    account.tiktokId;
-
-  document.getElementById("tiktokUsername").value =
-    account.username;
-
-  document.getElementById("followers").value =
-    account.followers;
-
-  document.getElementById("likes").value =
-    account.likes;
-
-  document.getElementById("accountPrice").value =
-    account.price;
-
+  document.getElementById("tiktokId").value = account.tiktokId;
+  document.getElementById("tiktokUsername").value = account.username;
+  document.getElementById("followers").value = account.followers;
+  document.getElementById("likes").value = account.likes;
+  document.getElementById("accountPrice").value = account.price || "";
   document.getElementById("accountDescription").value =
     account.description || "";
 
   showPreview();
-
   closeModal("dashboardModal");
-
-  document.getElementById("accountModal")
-    .style.display = "block";
-
+  document.getElementById("accountModal").style.display = "block";
 }
 
 // ===================================
-// DELETE ACCOUNT
+// DELETE PROFILE
 // ===================================
 
-function deleteAccount(id) {
-
-  if (!confirm("Are you sure you want to delete this account?")) {
-    return;
-  }
+async function deleteAccount(id) {
+  if (!confirm("Delete this creator profile?")) return;
 
   const previous = [...accounts];
+  accounts = accounts.filter(item => item.id !== id);
 
-  accounts = accounts.filter(
-    account => account.id !== id
-  );
-
-  if (!saveData()) {
-
+  try {
+    await saveToServer();
+    renderAccounts();
+    renderAdmin();
+    alert("Profile deleted.");
+  } catch (error) {
     accounts = previous;
-
-    return;
-
+    alert("Could not delete: " + error.message);
   }
-
-  renderAccounts();
-  renderAdmin();
-
-  alert("Account deleted.");
-
 }
