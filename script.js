@@ -247,7 +247,7 @@ function renderAccounts() {
     const contact = document.createElement("a");
     contact.className = "telegram-btn";
     contact.href = "https://t.me/" + TELEGRAM + "?text=" +
-      encodeURIComponent("Hello, I would like to ask about the creator promotion: " + account.username);
+      encodeURIComponent("Hello, I would like to ask about the creator promotion: " + account.tiktokId);
     contact.target = "_blank";
     contact.rel = "noopener noreferrer";
     contact.textContent = "✈ Contact on Telegram";
