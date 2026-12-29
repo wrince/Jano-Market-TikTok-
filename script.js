@@ -1,4 +1,3 @@
-
 const API = "https://jano-market-api.eyu8chris.workers.dev";
 const TELEGRAM = "jano_market_Manager";
 
@@ -247,7 +246,9 @@ function renderAccounts() {
     const contact = document.createElement("a");
     contact.className = "telegram-btn";
     contact.href = "https://t.me/" + TELEGRAM + "?text=" +
-      encodeURIComponent("Hello, I would like to ask about the creator promotion: " + account.tiktokId);
+      encodeURIComponent(
+        "Hello, I'm interested in buying the TikTok account with ID " + (account.tiktokId || "") + "."
+      );
     contact.target = "_blank";
     contact.rel = "noopener noreferrer";
     contact.textContent = "✈ Contact on Telegram";
